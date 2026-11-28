@@ -42,6 +42,7 @@
             </tr>
         </thead>
         <tbody>
+        	<!-- Deve resolver -->
             <c:forEach var="item" items="${listaSolicitacoes}">
                 <tr>
                     <td>#${item.id}</td>

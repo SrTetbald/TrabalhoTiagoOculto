@@ -55,4 +55,16 @@ public class AvaliarServlet extends HttpServlet {
 
         LoginComissaoServlet.carregarTela(request, response);
     }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("atuacaoVigente") == null) {
+            response.sendRedirect("index.jsp");
+            return;
+        }
+        LoginComissaoServlet.carregarTela(request, response);
+    }
 }
