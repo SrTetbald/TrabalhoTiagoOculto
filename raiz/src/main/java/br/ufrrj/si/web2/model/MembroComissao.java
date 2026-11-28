@@ -1,34 +1,43 @@
 package br.ufrrj.si.web2.model;
 
-//import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-//@Entity
-//@Table(name = "membros_comissao")
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "membros_comissao")
 public class MembroComissao implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private String senha;
 
-//    @Column(nullable = false, length = 120)
+    @Column(nullable = false, length = 120)
     private String nomeCompleto;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private LocalDateTime dataCriacaoCadastro = LocalDateTime.now();
 
-//    @OneToMany(mappedBy = "membro", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "membro", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<AtuacaoComissao> atuacoes = new ArrayList<>();
 
     public MembroComissao() {}

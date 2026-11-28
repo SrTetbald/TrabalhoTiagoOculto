@@ -1,39 +1,50 @@
 package br.ufrrj.si.web2.model;
 
-//import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-//@Entity
-//@Table(name = "historico_status")
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "historico_status")
 public class HistoricoStatus implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @ManyToOne(optional = false)
-//    @JoinColumn(name = "solicitacao_id", nullable = false)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "solicitacao_id", nullable = false)
     private Solicitacao solicitacao;
 
-//    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     private StatusSolicitacao status;
 
-//    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observacaoOuParecer;
 
     // Relacionamento opcional com o mandato/atuação da comissão (null se a ação foi do Discente)
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "atuacao_comissao_id")
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "atuacao_comissao_id")
     private AtuacaoComissao atuacaoResponsavel;
 
-//    @Column(nullable = false, length = 150)
+    @Column(nullable = false, length = 150)
     private String alteradoPor;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private LocalDateTime dataRegistro = LocalDateTime.now();
 
     public HistoricoStatus() {}

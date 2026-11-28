@@ -1,0 +1,56 @@
+plugins {
+    id 'java'
+    id 'war'
+    id 'eclipse-wtp'
+}
+
+group = 'br.ufrrj.si.web2'
+version = '1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+compileJava.options.encoding = 'UTF-8'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // API de Servlets (ja vem no Tomcat 10)
+    providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+
+    // JSTL para as paginas JSP
+    implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0'
+    implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1'
+
+    // Hibernate (JPA) e Driver do MySQL
+    implementation 'org.hibernate.orm:hibernate-core:6.6.4.Final'
+    implementation 'com.mysql:mysql-connector-j:8.3.0'
+}
+
+war {
+    archiveFileName = 'SGHA.war'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+eclipse {
+    jdt {
+        file {
+            withProperties { props ->
+                props['org.eclipse.jdt.core.compiler.release'] = 'disabled'
+            }
+        }
+    }
+    wtp {
+        component {
+            contextPath = 'SGHA'
+        }
+        facet {
+            facet name: 'jst.web', version: '6.0'
+            facet name: 'java', version: '17'
+        }
+    }
+}

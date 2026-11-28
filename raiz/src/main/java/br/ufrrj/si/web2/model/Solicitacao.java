@@ -1,66 +1,79 @@
 package br.ufrrj.si.web2.model;
 
-//import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import br.ufrrj.si.web2.model.AtuacaoComissao.PerfilComissao;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 
-//@Entity
-//@Table(name = "solicitacoes")
+@Entity
+@Table(name = "solicitacoes")
 public class Solicitacao implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @ManyToOne(optional = false, fetch = FetchType.EAGER)
-//    @JoinColumn(name = "discente_id", nullable = false)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "discente_id", nullable = false)
     private Discente discente;
 
-//    @Column(nullable = false)//, length = 150)
+    @Column(nullable = false, length = 150)
     private String nomeDocumento;
 
-    //@Column(length = 255)
+    @Column(length = 255)
     private String caminhoArquivoComprovante;
 
-//    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false)//, length = 30)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     private TipoHoras tipoHoras;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private Integer horasSolicitadas;
 
     private Integer horasConcedidas;
 
-    //@Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observacaoDiscente;
 
-    //@Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observacaoParecerPublico; // Visível para o discente
 
-    //@Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String observacaoAdministrativa; // Visível APENAS para comissões/coordenação
 
-//    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false)//, length = 30)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     private StatusSolicitacao status = StatusSolicitacao.CRIADA;
 
-//    @Enumerated(EnumType.STRING)
-    //@Column(length = 30)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
     private StatusSolicitacao statusAnteriorAoCancelamento;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private LocalDateTime dataCriacao = LocalDateTime.now();
 
     private LocalDateTime dataUltimaAtualizacao = LocalDateTime.now();
 
-//    @OneToMany(mappedBy = "solicitacao", cascade = CascadeType.ALL, orphanRemoval = true)
-//    @OrderBy("dataRegistro DESC")
+    @OneToMany(mappedBy = "solicitacao", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("dataRegistro DESC")
     private List<HistoricoStatus> historicos = new ArrayList<>();
 
     // Chamado quando o DISCENTE altera o status (Ex: CRIADA -> ENVIADA, AVALIADA -> RECURSO)
@@ -131,7 +144,7 @@ public class Solicitacao implements Serializable {
         this.historicos.add(h);
     }
 
-    // Getters e Setters ...
+    // Getters e Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Discente getDiscente() { return discente; }

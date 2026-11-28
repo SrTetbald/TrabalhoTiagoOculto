@@ -14,7 +14,7 @@
         <span class="navbar-brand">SGHA - Painel do Discente</span>
         <span class="navbar-text text-white">
             Discente: <strong>${discenteLogado.nomeCompleto}</strong> (Matrícula: ${discenteLogado.matricula})
-            | <a href="index.jsp" class="text-white">Voltar</a>
+            | <a href="logout" class="text-warning fw-bold">Sair (Logout)</a>
         </span>
     </div>
 </nav>
@@ -24,6 +24,19 @@
     <c:if test="${not empty msg}">
         <div class="alert alert-success">${msg}</div>
     </c:if>
+    <c:if test="${not empty erro}">
+        <div class="alert alert-danger">${erro}</div>
+    </c:if>
+
+    <!-- Resumo consolidado de horas homologadas (CONCLUIDO) -->
+    <div class="card mb-3">
+        <div class="card-body py-2">
+            <strong>Horas Concluídas:</strong>
+            Extensão: <span class="badge bg-primary">${discenteLogado.horasExtensao}h</span> |
+            Atividades Complementares: <span class="badge bg-info text-dark">${discenteLogado.horasComplementar}h</span> |
+            Estágio: <span class="badge bg-success">${discenteLogado.horasEstagio}h</span>
+        </div>
+    </div>
 
     <!-- Formulário Principal de Nova Solicitação com Upload (@MultipartConfig) -->
     <div class="card mb-4">
@@ -59,15 +72,15 @@
                     <textarea name="observacaoDiscente" class="form-control" rows="2"></textarea>
                 </div>
 
-                <button type="submit" name="acao" value="salvar_rascunho" class="btn btn-secondary">Salvar (Criada)</button>
+                <button type="submit" name="acao" value="salvar_rascunho" class="btn btn-secondary">Salvar Rascunho (Criada)</button>
                 <button type="submit" name="acao" value="enviar_comissao" class="btn btn-primary">Salvar e Enviar</button>
             </form>
         </div>
     </div>
 
-    <!-- Tabela de Solicitações do Aluno -->
+    <!-- Tabela de Solicitações do Aluno Persistidas no Banco -->
     <h5>Minhas Solicitações</h5>
-    <table class="table table-bordered bg-white">
+    <table class="table table-bordered bg-white align-middle">
         <thead class="table-dark">
             <tr>
                 <th>#ID</th>
@@ -77,6 +90,7 @@
                 <th>Horas (Sol/Conc)</th>
                 <th>Status</th>
                 <th>Parecer Público</th>
+                <th>Ações</th>
             </tr>
         </thead>
         <tbody>
@@ -87,8 +101,35 @@
                     <td><small>${s.caminhoArquivoComprovante}</small></td>
                     <td>${s.tipoHoras}</td>
                     <td>${s.horasSolicitadas}h / ${s.horasConcedidas != null ? s.horasConcedidas : '--'}</td>
-                    <td>${s.status}</td>
+                    <td><span class="badge bg-secondary">${s.status}</span></td>
                     <td>${not empty s.observacaoParecerPublico ? s.observacaoParecerPublico : '-'}</td>
+                    <td>
+                        <form action="solicitacao" method="POST" class="d-inline">
+                            <input type="hidden" name="idSolicitacao" value="${s.id}">
+
+                            <c:if test="${s.status == 'CRIADA'}">
+                                <button type="submit" name="acao" value="enviar" class="btn btn-sm btn-primary">Enviar</button>
+                                <button type="submit" name="acao" value="cancelar" class="btn btn-sm btn-warning">Cancelar</button>
+                                <button type="submit" name="acao" value="excluir" class="btn btn-sm btn-danger">Excluir</button>
+                            </c:if>
+
+                            <c:if test="${s.status == 'ENVIADA' or s.status == 'RECURSO'}">
+                                <button type="submit" name="acao" value="cancelar" class="btn btn-sm btn-warning">Cancelar</button>
+                            </c:if>
+
+                            <c:if test="${s.status == 'AVALIADA'}">
+                                <button type="submit" name="acao" value="aceitar" class="btn btn-sm btn-success">Aceitar</button>
+                                <button type="submit" name="acao" value="recurso" class="btn btn-sm btn-info">Recurso</button>
+                                <button type="submit" name="acao" value="cancelar" class="btn btn-sm btn-warning">Cancelar</button>
+                            </c:if>
+
+                            <c:if test="${s.status == 'AVALIADA_APOS_RECURSO'}">
+                                <button type="submit" name="acao" value="aceitar" class="btn btn-sm btn-success">Aceitar</button>
+                                <button type="submit" name="acao" value="recurso_colegiado" class="btn btn-sm btn-dark">Recurso Colegiado</button>
+                                <button type="submit" name="acao" value="cancelar" class="btn btn-sm btn-warning">Cancelar</button>
+                            </c:if>
+                        </form>
+                    </td>
                 </tr>
             </c:forEach>
         </tbody>

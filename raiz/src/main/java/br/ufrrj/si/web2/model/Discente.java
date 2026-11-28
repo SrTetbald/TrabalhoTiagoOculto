@@ -1,28 +1,36 @@
 package br.ufrrj.si.web2.model;
 
-//import javax.persistence.*;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-//@Entity
-//@Table(name = "discentes")
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "discentes")
 public class Discente implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @Column(nullable = false)//, length = 120)
+    @Column(nullable = false, length = 120)
     private String nomeCompleto;
 
-//    @Column(nullable = false)//, unique = true, length = 20)
+    @Column(nullable = false, unique = true, length = 20)
     private String matricula;
 
-//    @OneToMany(mappedBy = "discente", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "discente", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<Solicitacao> solicitacoes = new ArrayList<>();
 
     // Soma as horas concedidas das solicitações já CONCLUIDAS por tipo

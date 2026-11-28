@@ -1,35 +1,45 @@
 package br.ufrrj.si.web2.model;
 
-//import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-//@Entity
-//@Table(name = "atuacoes_comissao")
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "atuacoes_comissao")
 public class AtuacaoComissao implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @ManyToOne(optional = false)
-//    @JoinColumn(name = "membro_id", nullable = false)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "membro_id", nullable = false)
     private MembroComissao membro;
 
-//    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     private PerfilComissao perfil;
 
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private LocalDate dataInicio;
 
     // Se null, significa mandato em aberto (indeterminado até encerramento)
     private LocalDate dataValidade;
 
     // Permite revogação manual imediata antes da dataValidade, se necessário
-//    @Column(nullable = false)
+    @Column(nullable = false)
     private boolean ativo = true;
 
     public enum PerfilComissao {

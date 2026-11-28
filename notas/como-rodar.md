@@ -1,34 +1,67 @@
-# Como Rodar o Projeto no Eclipse (Entregável 2)
+# Como Rodar o Projeto (Entregável 3 — Gradle + JPA/Hibernate + MySQL)
 
-## 1. Importar o Projeto no Eclipse
+## 1. Banco de Dados MySQL (Porta 3306)
+
+O `persistence.xml` está configurado para conectar em:
+- **URL**: `jdbc:mysql://localhost:3306/sgha?createDatabaseIfNotExist=true`
+- **Usuário**: `root`
+- **Senha**: `""` (vazia)
+
+### Opção A — Usando o container MySQL no Docker (já configurado na máquina)
+O container `mysql-sgha` já foi criado com `--restart unless-stopped`. Para verificar se está rodando ou iniciá-lo:
+```bash
+docker start mysql-sgha
+```
+*(Caso queira recriar do zero: `docker run -d --name mysql-sgha --restart unless-stopped -p 3306:3306 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=sgha mysql:8.0`)*
+
+Para inspecionar as tabelas criadas pelo Hibernate via terminal:
+```bash
+docker exec -it mysql-sgha mysql -uroot sgha -e "SHOW TABLES;"
+```
+
+### Opção B — Usando MySQL / XAMPP local
+Basta estar com o MySQL rodando na porta `3306` com usuário `root` sem senha. O próprio Hibernate cria o banco `sgha` e as 5 tabelas (`discentes`, `solicitacoes`, `historico_status`, `membros_comissao`, `atuacoes_comissao`) automaticamente graças ao `hibernate.hbm2ddl.auto = update`.
+
+---
+
+## 2. Compilar, Rodar o Teste do Modelo/ORM e Gerar o `.war` via Gradle
+
+Na pasta `raiz/`:
+
+```bash
+cd /home/srtetbald/Documentos/faculdade/WEB2/raiz
+
+# 1. Compilar e gerar o arquivo build/libs/SGHA.war
+./gradlew clean war
+
+# 2. Rodar o main (TesteDominioSGHA) validando o modelo e a persistência no MySQL
+./gradlew rodarTeste
+```
+
+---
+
+## 3. Como Importar e Rodar no Eclipse (como Projeto Gradle)
 
 1. Abra o Eclipse.
-2. Vá em **File -> Import... -> General -> Existing Projects into Workspace**.
-3. Em **Select root directory**, selecione a pasta:
-   `/home/srtetbald/Documentos/faculdade/WEB2/raiz`
-4. O projeto **SGHA** aparecerá marcado. Clique em **Finish**.
+2. Caso o projeto antigo do Entregável 2 ainda esteja aberto no workspace, clique nele com o botão direito -> **Delete** (*NÃO* marque "Delete project contents on disk") para reimportar como Gradle.
+3. Vá em **File -> Import... -> Gradle -> Existing Gradle Project** (ou **General -> Existing Projects into Workspace**, pois já geramos os metadados do Eclipse WTP com `./gradlew eclipse`).
+4. Selecione a pasta `/home/srtetbald/Documentos/faculdade/WEB2/raiz` e clique em **Finish**.
+5. Para rodar no Tomcat dentro do Eclipse: botão direito no projeto **SGHA** -> **Run As -> Run on Server** -> **Apache Tomcat v10.1**.
+6. Acesse: `http://localhost:8080/SGHA/`
 
-*(O projeto já está configurado para o Server Runtime `Apache Tomcat v10.1` do seu workspace e já traz os JARs do JSTL 3.0 em `src/main/webapp/WEB-INF/lib`).*
+---
 
-## 2. Rodar o `main` de Validação do Modelo
+## 4. Como Fazer Deploy no Tomcat 10.1 Standalone (Fora do Eclipse)
 
-1. No Eclipse, abra `src/main/java/br/ufrrj/si/web2/util/TesteDominioSGHA.java`.
-2. Clique com o botão direito -> **Run As -> Java Application**.
-3. Veja no Console a simulação completa da vigência de mandatos, máquina de estados, bloqueio de restauração por membro comum, restauração pelo Coordenador, alerta de duplicidade e trilha de auditoria.
+```bash
+cp /home/srtetbald/Documentos/faculdade/WEB2/raiz/build/libs/SGHA.war ~/apache-tomcat-10.1.62/webapps/
+~/apache-tomcat-10.1.62/bin/startup.sh
+```
+Acesse: `http://localhost:8080/SGHA/`
 
-## 3. Rodar a Aplicação Web no Tomcat 10.1
+---
 
-1. Clique com o botão direito no projeto **SGHA** -> **Run As -> Run on Server**.
-2. Selecione o **Apache Tomcat v10.1** e clique em **Finish**.
-3. Acesse no navegador: `http://localhost:8080/SGHA/`
-
-## 4. Onde ficam os arquivos de Upload
-
-- Os comprovantes enviados no formulário de Nova Solicitação são salvos fora do Tomcat na pasta:
-  `/home/srtetbald/uploads/sgha/` (ou `/uploads/sgha/` caso exista com permissão de escrita).
-- O caminho completo do arquivo gerado aparece na mensagem de confirmação logo após o envio e pode ser aberto clicando em **Ver comprovante / Abrir Arquivo**.
-
-## 5. Contas Pré-Cadastradas para Teste
+## 5. Contas Pré-Cadastradas para Teste (Populadas Automaticamente no MySQL)
 
 - **Discente com solicitações de exemplo**:
   - Nome: `Carlos Eduardo da Silva` | Matrícula: `2023019823`
@@ -39,4 +72,3 @@
   - Comissão de Atividades Complementares: `apatricia` / `123456`
   - Comissão de Estágio: `rmarques` / `123456`
   - Mandato Expirado (bloqueado no login): `hsouza` / `123456`
-

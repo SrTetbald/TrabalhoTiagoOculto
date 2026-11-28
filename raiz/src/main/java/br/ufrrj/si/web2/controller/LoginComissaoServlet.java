@@ -1,8 +1,10 @@
 package br.ufrrj.si.web2.controller;
 
 import java.io.IOException;
+import java.util.List;
 
-import br.ufrrj.si.web2.dao.BancoMemoria;
+import br.ufrrj.si.web2.dao.MembroComissaoDAO;
+import br.ufrrj.si.web2.dao.SolicitacaoDAO;
 import br.ufrrj.si.web2.model.AtuacaoComissao;
 import br.ufrrj.si.web2.model.MembroComissao;
 import br.ufrrj.si.web2.model.Solicitacao;
@@ -26,47 +28,77 @@ public class LoginComissaoServlet extends HttpServlet {
         String username = request.getParameter("username");
         String senha = request.getParameter("senha");
 
-        MembroComissao membro = BancoMemoria.buscarMembro(username);
-        if (membro == null || !membro.getSenha().equals(senha)) {
-            request.setAttribute("erroLogin", "Usuário ou senha incorretos.");
-            request.getRequestDispatcher("/index.jsp").forward(request, response);
-            return;
+        MembroComissaoDAO membroDAO = new MembroComissaoDAO();
+        try {
+            membroDAO.popularMembrosSeVazio();
+            MembroComissao membro = membroDAO.buscarPorUsername(username);
+
+            if (membro == null || !membro.getSenha().equals(senha)) {
+                request.setAttribute("erroLogin", "Usuário ou senha incorretos.");
+                request.getRequestDispatcher("/index.jsp").forward(request, response);
+                return;
+            }
+
+            AtuacaoComissao atuacao = membro.getAtuacaoVigente();
+            if (atuacao == null) {
+                request.setAttribute("erroLogin", "Mandato expirado ou inativo para " + membro.getNomeCompleto());
+                request.getRequestDispatcher("/index.jsp").forward(request, response);
+                return;
+            }
+
+            HttpSession session = request.getSession(true);
+            session.setAttribute("membroLogado", membro);
+            session.setAttribute("atuacaoVigente", atuacao);
+        } finally {
+            membroDAO.close();
         }
 
-        AtuacaoComissao atuacao = membro.getAtuacaoVigente();
-        if (atuacao == null) {
-            request.setAttribute("erroLogin", "Mandato expirado ou inativo para " + membro.getNomeCompleto());
-            request.getRequestDispatcher("/index.jsp").forward(request, response);
-            return;
-        }
-
-        HttpSession session = request.getSession(true);
-        session.setAttribute("membroLogado", membro);
-        session.setAttribute("atuacaoVigente", atuacao);
-
-        carregarTela(request, response);
+        carregarTelaComissao(request, response);
     }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        carregarTela(request, response);
+
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("atuacaoVigente") == null) {
+            response.sendRedirect("index.jsp");
+            return;
+        }
+        carregarTelaComissao(request, response);
     }
 
-    public static void carregarTela(HttpServletRequest request, HttpServletResponse response)
+    private void carregarTelaComissao(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        request.setAttribute("listaSolicitacoes", BancoMemoria.solicitacoes);
+        HttpSession session = request.getSession(false);
+        AtuacaoComissao atuacao = (AtuacaoComissao) session.getAttribute("atuacaoVigente");
 
-        Solicitacao selecionada = null;
-        String idParam = request.getParameter("id");
-        if (idParam != null && !idParam.isEmpty()) {
-            selecionada = BancoMemoria.buscarSolicitacaoPorId(Long.valueOf(idParam));
-        } else if (!BancoMemoria.solicitacoes.isEmpty()) {
-            selecionada = BancoMemoria.solicitacoes.get(0);
+        SolicitacaoDAO solicitacaoDAO = new SolicitacaoDAO();
+        try {
+            List<Solicitacao> lista = solicitacaoDAO.listarPorPerfil(atuacao);
+            request.setAttribute("listaSolicitacoes", lista);
+
+            Solicitacao selecionada = null;
+            String idParam = request.getParameter("id");
+            if (idParam != null && !idParam.isEmpty()) {
+                Solicitacao buscada = solicitacaoDAO.find(Long.valueOf(idParam));
+                if (buscada != null && atuacao.podeVerTipoHoras(buscada.getTipoHoras())) {
+                    selecionada = buscada;
+                }
+            }
+            if (selecionada == null && !lista.isEmpty()) {
+                selecionada = lista.get(0);
+            }
+
+            request.setAttribute("solicitacaoSelecionada", selecionada);
+            if (selecionada != null) {
+                request.setAttribute("duplicadas", solicitacaoDAO.buscarDuplicadas(selecionada));
+            }
+        } finally {
+            solicitacaoDAO.close();
         }
 
-        request.setAttribute("solicitacaoSelecionada", selecionada);
         request.getRequestDispatcher("/comissao.jsp").forward(request, response);
     }
 }
