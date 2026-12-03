@@ -19,16 +19,30 @@ repositories {
 }
 
 dependencies {
-    // API de Servlets (ja vem no Tomcat 10)
+    // APIs fornecidas pelo Tomcat 10.1 (nao devem ser empacotadas no WAR)
     providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+    providedCompile 'jakarta.servlet.jsp:jakarta.servlet.jsp-api:3.1.1'
+    providedCompile 'jakarta.el:jakarta.el-api:5.0.0'
 
     // JSTL para as paginas JSP
-    implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0'
+    implementation('jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0') {
+        exclude group: 'jakarta.el', module: 'jakarta.el-api'
+        exclude group: 'jakarta.servlet', module: 'jakarta.servlet-api'
+    }
     implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1'
 
-    // Hibernate (JPA) e Driver do MySQL
+    // Hibernate (JPA) e Driver do MySQL (sem protobuf do X DevAPI, desnecessario para JDBC)
     implementation 'org.hibernate.orm:hibernate-core:6.6.4.Final'
-    implementation 'com.mysql:mysql-connector-j:8.3.0'
+    implementation('com.mysql:mysql-connector-j:8.3.0') {
+        exclude group: 'com.google.protobuf', module: 'protobuf-java'
+    }
+}
+
+tasks.register('rodarTeste', JavaExec) {
+    group = 'verification'
+    description = 'Executa o main TesteDominioSGHA validando o modelo e a persistencia no MySQL'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'br.ufrrj.si.web2.util.TesteDominioSGHA'
 }
 
 war {

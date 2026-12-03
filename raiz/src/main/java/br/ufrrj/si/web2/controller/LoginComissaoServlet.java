@@ -74,17 +74,24 @@ public class LoginComissaoServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         AtuacaoComissao atuacao = (AtuacaoComissao) session.getAttribute("atuacaoVigente");
 
+        String buscaDiscente = request.getParameter("buscaDiscente");
+
         SolicitacaoDAO solicitacaoDAO = new SolicitacaoDAO();
         try {
-            List<Solicitacao> lista = solicitacaoDAO.listarPorPerfil(atuacao);
+            List<Solicitacao> lista = solicitacaoDAO.listarPorPerfil(atuacao, buscaDiscente);
             request.setAttribute("listaSolicitacoes", lista);
+            request.setAttribute("buscaDiscente", buscaDiscente);
 
             Solicitacao selecionada = null;
             String idParam = request.getParameter("id");
             if (idParam != null && !idParam.isEmpty()) {
-                Solicitacao buscada = solicitacaoDAO.find(Long.valueOf(idParam));
-                if (buscada != null && atuacao.podeVerTipoHoras(buscada.getTipoHoras())) {
-                    selecionada = buscada;
+                Long idBuscado = Long.valueOf(idParam);
+                // Garante que a solicitacao selecionada respeita as mesmas regras de visibilidade do perfil
+                for (Solicitacao s : lista) {
+                    if (s.getId().equals(idBuscado)) {
+                        selecionada = s;
+                        break;
+                    }
                 }
             }
             if (selecionada == null && !lista.isEmpty()) {

@@ -27,6 +27,12 @@ public class AcessoDiscenteServlet extends HttpServlet {
         String nome = request.getParameter("nomeCompleto");
         String matricula = request.getParameter("matricula");
 
+        if (nome == null || nome.trim().isEmpty() || matricula == null || matricula.trim().isEmpty()) {
+            request.setAttribute("erroLogin", "Informe o nome completo e a matrícula para acessar.");
+            request.getRequestDispatcher("/index.jsp").forward(request, response);
+            return;
+        }
+
         DiscenteDAO discenteDAO = new DiscenteDAO();
         SolicitacaoDAO solicitacaoDAO = new SolicitacaoDAO();
         try {

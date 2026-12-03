@@ -89,6 +89,13 @@ public class Solicitacao implements Serializable {
             throw new IllegalStateException("O discente não pode alterar solicitação com status " + this.status);
         }
 
+        // Garante que o discente só consiga acionar status permitidos ao aluno
+        if (novoStatus == StatusSolicitacao.AVALIADA
+                || novoStatus == StatusSolicitacao.AVALIADA_APOS_RECURSO
+                || novoStatus == StatusSolicitacao.PARECER_PENDENTE) {
+            throw new IllegalStateException("Apenas a comissão pode definir o status " + novoStatus);
+        }
+
         if (!this.status.podeMudarPara(novoStatus)) {
             throw new IllegalStateException("Mudança de status não permitida: de " + this.status + " para " + novoStatus);
         }
@@ -126,6 +133,14 @@ public class Solicitacao implements Serializable {
                 throw new IllegalStateException("Apenas o Coordenador pode restaurar uma solicitação cancelada.");
             }
         } else {
+            if (this.status == StatusSolicitacao.RECURSO_COLEGIADO
+                    && atuacao.getPerfil() != PerfilComissao.COORDENADOR) {
+                throw new IllegalStateException("Apenas o Coordenador/Colegiado pode decidir um Recurso Colegiado.");
+            }
+            if (this.status == StatusSolicitacao.CONCLUIDO
+                    && atuacao.getPerfil() != PerfilComissao.COORDENADOR) {
+                throw new IllegalStateException("Solicitação já concluída. Apenas o Coordenador pode realizar cancelamento administrativo.");
+            }
             if (!atuacao.podeVerTipoHoras(this.tipoHoras)) {
                 throw new IllegalStateException("Esta comissão não avalia solicitações de " + this.tipoHoras);
             }

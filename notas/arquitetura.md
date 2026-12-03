@@ -15,8 +15,8 @@
 - `br.ufrrj.si.web2.dao`:
   - `DAOInterface<T>` e `DAO<T>`: DAO genérico do professor usando `EntityManager` (`jakarta.persistence`).
   - `DiscenteDAO`: busca por matrícula e cadastro automático no primeiro acesso.
-  - `MembroComissaoDAO`: busca por username e carga inicial automática das contas da comissão (`popularDadosIniciaisSeVazio`).
-  - `SolicitacaoDAO`: listagem por discente, listagem filtrada pelo perfil da comissão (`listarVisiveisPorAtuacao`) e verificação de duplicidade cruzada (`buscarDuplicadas`).
+  - `MembroComissaoDAO`: busca por username e carga inicial automática das contas da comissão (`popularMembrosSeVazio`).
+  - `SolicitacaoDAO`: listagem por discente, listagem filtrada pelo perfil da comissão (`listarPorPerfil`) e verificação de duplicidade cruzada (`buscarDuplicadas`).
   - `AtuacaoComissaoDAO` e `HistoricoStatusDAO`: DAOs especializados das respectivas entidades.
 - `br.ufrrj.si.web2.controller`:
   - `AcessoDiscenteServlet` (`/acessoDiscente`): identifica/cadastra discente no MySQL e lista suas solicitações.

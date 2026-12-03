@@ -1,0 +1,39 @@
+# Regras de Negócio: Da Tela para o Código
+
+Quando o professor estiver com o sistema rodando na tela e perguntar **"onde está feita essa regra?"**, use esta tabela para abrir direto o arquivo e a linha certa.
+
+---
+
+## Tabela de Rastreamento (Tela → Controller → Model/DAO → View)
+
+| O que aparece na tela | Servlet (Controller) | Regra no Model / DAO | Como a JSP exibe |
+|---|---|---|---|
+| **Cadastro automático do discente** na 1ª entrada (ou recuperação na 2ª entrada sem alterar o cadastrado) | `AcessoDiscenteServlet.doPost()` | `DiscenteDAO.buscarOuCriarDiscente(nome, matricula)` chama `buscarPorMatricula()` e só faz `persist()` se retornar `null`. | `index.jsp` envia `nomeCompleto` e `matricula`; `discente.jsp` lê `${discenteLogado}`. |
+| **Sessão expira em 2 minutos + Logout** | `LogoutServlet.doGet()` (`session.invalidate()`) | Configuração no descritor: `web.xml` tem `<session-timeout>2</session-timeout>`. | Link `<a href="logout">` no topo de `discente.jsp` e `comissao.jsp`. |
+| **Upload de comprovante fora do Tomcat** | `SolicitacaoServlet.doPost()` (`@MultipartConfig`) | Lê `request.getPart("arquivoComprovante")`, salva em `/uploads/sgha` (ou `~/uploads/sgha`) com prefixo `matricula_timestamp_`, e grava só o caminho em `Solicitacao.caminhoArquivoComprovante`. | Formulário em `discente.jsp` com `enctype="multipart/form-data"` e `<input type="file">`. |
+| **Máquina de estados** (quais transições podem ocorrer) | `SolicitacaoServlet` e `AvaliarServlet` | `StatusSolicitacao.podeMudarPara()` valida o grafo de estados; `Solicitacao.atualizarStatusPorDiscente()` e `atualizarStatusPorComissao()` aplicam as regras de quem pode fazer cada transição. | `discente.jsp` e `comissao.jsp` só renderizam botões permitidos para aquele status, mas a validação real fica no Model. |
+| **Aceite do discente fecha automaticamente para `CONCLUIDO`** | `SolicitacaoServlet.doPost()` (`acao=aceitar`) | `Solicitacao.atualizarStatusPorDiscente()` registra `ACEITA` no histórico e em seguida muda `this.status = StatusSolicitacao.CONCLUIDO` com segundo histórico. | Botão `Aceitar` em `discente.jsp` (aparece em `AVALIADA` e `AVALIADA_APOS_RECURSO`). |
+| **Exclusão física só em `CRIADA`** | `SolicitacaoServlet.doPost()` (`acao=excluir`) | `if (s.getStatus() != StatusSolicitacao.CRIADA)` lança exceção antes de `solicitacaoDAO.remove(s)`. | Botão `Excluir` em `discente.jsp` dentro de `<c:if test="${s.status == 'CRIADA'}">`. |
+| **Consolidação de horas concluídas por categoria** | `AcessoDiscenteServlet` / `SolicitacaoServlet` atualizam `discenteLogado.solicitacoes` | `Discente.calcularHorasPorTipo(tipo)` soma `horasConcedidas` apenas onde `status == CONCLUIDO`. | Painel superior de `discente.jsp` usa `${discenteLogado.horasExtensao}`, `horasComplementar` e `horasEstagio`. |
+| **Bloqueio de login com mandato expirado ou inativo** | `LoginComissaoServlet.doPost()` | `MembroComissao.getAtuacaoVigente()` percorre `atuacoes` e testa `AtuacaoComissao.isVigenteHoje()` (`ativo`, `dataInicio`, `dataValidade`). Se voltar `null`, bloqueia. | Alerta `erroLogin` em `index.jsp`. Teste pronto: `hsouza` / `123456`. |
+| **Fila filtrada pelos 5 perfis (RBAC)** | `LoginComissaoServlet.carregarTelaComissao()` | `SolicitacaoDAO.listarPorPerfil()` oculta `CRIADA`, oculta `CANCELADA` (exceto `COORDENADOR` e `SECRETARIO`), e chama `AtuacaoComissao.podeVerTipoHoras()`. | Tabela em `comissao.jsp` (`listaSolicitacoes`). Além disso, `LoginComissaoServlet` checa se `?id=` pertence à lista filtrada. |
+| **Busca de discente por nome ou matrícula** | `LoginComissaoServlet.doGet()` lê `buscaDiscente` | `SolicitacaoDAO.listarPorPerfil(atuacao, buscaDiscente)` compara `nomeCompleto` e `matricula` em minúsculas (`contains`). | Formulário `GET` no topo de `comissao.jsp`. |
+| **Secretário somente leitura** | `AvaliarServlet` chama `atualizarStatusPorComissao()` | `Solicitacao.atualizarStatusPorComissao()` lança exceção se `atuacao.getPerfil() == PerfilComissao.SECRETARIO`. | Em `comissao.jsp`, `podeAvaliar` fica `false`, inputs ficam `readonly` e aparece aviso informativo. |
+| **Ajuste do nome do documento pela comissão** | `AvaliarServlet.doPost()` | Lê `request.getParameter("nomeDocumento")` e atualiza `s.setNomeDocumento(...)` antes do `merge(s)`. | Input `nomeDocumento` em `comissao.jsp` editável quando `podeAvaliar` é `true`. |
+| **Alerta de duplicidade cruzada entre comissões** | `LoginComissaoServlet` e `AvaliarServlet` setam atributo `duplicadas` | `SolicitacaoDAO.buscarDuplicadas(atual)` busca todas as solicitações do mesmo `discente.id` (qualquer `tipoHoras`), ignora `CRIADA` e a própria solicitação, e compara `equals`/`contains` em minúsculas. | Caixa amarela `<c:if test="${not empty duplicadas}">` em `comissao.jsp`, exibindo horas concedidas e pareceres anteriores. |
+| **Parecer Público vs. Observação Administrativa** | `AvaliarServlet.doPost()` salva ambos os campos em `Solicitacao` | `Solicitacao.observacaoParecerPublico` e `Solicitacao.observacaoAdministrativa`. | `discente.jsp` só exibe `observacaoParecerPublico`. `comissao.jsp` exibe ambos. |
+| **Recurso Colegiado e Cancelamento Admin. exclusivos do Coordenador** | `AvaliarServlet.doPost()` (`CONCLUIDO` em `RECURSO_COLEGIADO`, ou `CANCELAR_ADMIN`) | `Solicitacao.atualizarStatusPorComissao()` exige `PerfilComissao.COORDENADOR` para decidir `RECURSO_COLEGIADO` ou cancelar `CONCLUIDO`. | `comissao.jsp` só libera `podeAvaliar` em `RECURSO_COLEGIADO` e o botão `CANCELAR_ADMIN` quando `atuacaoVigente.perfil == 'COORDENADOR'`. |
+| **Restauração de `CANCELADA` exclusiva do Coordenador** | `AvaliarServlet.doPost()` (`decisao=RESTAURAR`) | `Solicitacao` guarda `statusAnteriorAoCancelamento` ao cancelar; `atualizarStatusPorComissao()` exige `COORDENADOR` quando `this.status == CANCELADA`. | Botão `Restaurar Solicitação Cancelada` em `comissao.jsp` só aparece para `COORDENADOR` quando `status == 'CANCELADA'`. |
+| **Trilha de Auditoria (`HistoricoStatus`)** | `SolicitacaoServlet` e `AvaliarServlet` persistem `Solicitacao` com `merge(s)` | `Solicitacao` tem `@OneToMany(cascade = CascadeType.ALL)`. Cada mudança adiciona um `HistoricoStatus` com `dataRegistro`, `status`, `observacaoOuParecer`, `atuacaoResponsavel` e `alteradoPor` (`Nome (PERFIL)` ou `Discente: Nome`). | Tabela no rodapé do card em `comissao.jsp` (`solicitacaoSelecionada.historicos`). |
+
+---
+
+## Observações Importantes sobre o Comportamento Real do Código
+
+Para não se confundir se o professor perguntar detalhes específicos:
+
+1. **Edição pelo discente em `CRIADA`:** Na interface atual (`discente.jsp`), quando uma solicitação está em `CRIADA`, o discente pode **Enviar**, **Cancelar** ou **Excluir** (não há tela separada para editar campos do rascunho já criado). Se precisar corrigir antes de enviar, o discente pode excluir o rascunho e criar outro.
+2. **Critério de duplicidade no código atual:** Em `SolicitacaoDAO.buscarDuplicadas()`, a comparação é feita comparando os títulos em minúsculas por igualdade exata ou substring (`nomeAtual.equals(nomeOutra) || nomeAtual.contains(nomeOutra) || nomeOutra.contains(nomeAtual)`). Por exemplo: `"Semana Academica SI"` e `"Certificado Semana Academica SI"` geram alerta porque o segundo contém o primeiro.
+3. **Critério de desempate quando o discente já existe:** Em `DiscenteDAO.buscarOuCriarDiscente(nome, matricula)`, a busca é feita pela **matrícula**. Se a matrícula já existir no banco, o objeto retornado mantém o `nomeCompleto` já gravado originalmente (atendendo à regra de que o cadastro do discente não é alterado após criado).
+4. **O `EntityManager` e o `fetch = FetchType.EAGER`:** As coleções `Discente.solicitacoes`, `Solicitacao.historicos` e `MembroComissao.atuacoes` usam `FetchType.EAGER` para que os dados já estejam carregados na memória quando o Servlet fecha o `DAO` (`dao.close()`) antes de fazer `forward` para a JSP (evitando `LazyInitializationException`).
+

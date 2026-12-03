@@ -50,8 +50,17 @@ public class AvaliarServlet extends HttpServlet {
                     solicitacaoDAO.merge(s);
                     solicitacaoDAO.commit();
                     request.setAttribute("msg", "Solicitação #" + id + " restaurada para " + anterior + ".");
+                } else if ("CANCELAR_ADMIN".equals(decisao)) {
+                    s.atualizarStatusPorComissao(StatusSolicitacao.CANCELADA,
+                            "Cancelamento administrativo realizado pelo Coordenador.", atuacao);
+                    solicitacaoDAO.merge(s);
+                    solicitacaoDAO.commit();
+                    request.setAttribute("msg", "Solicitação #" + id + " cancelada administrativamente.");
                 } else {
-                    s.setNomeDocumento(request.getParameter("nomeDocumento"));
+                    String nomeDoc = request.getParameter("nomeDocumento");
+                    if (nomeDoc != null && !nomeDoc.trim().isEmpty()) {
+                        s.setNomeDocumento(nomeDoc.trim());
+                    }
                     s.setObservacaoParecerPublico(request.getParameter("observacaoParecerPublico"));
                     s.setObservacaoAdministrativa(request.getParameter("observacaoAdministrativa"));
 
@@ -87,6 +96,11 @@ public class AvaliarServlet extends HttpServlet {
             solicitacaoDAO.rollback();
             request.setAttribute("erro", e.getMessage());
             request.setAttribute("listaSolicitacoes", solicitacaoDAO.listarPorPerfil(atuacao));
+            Solicitacao atual = solicitacaoDAO.find(id);
+            request.setAttribute("solicitacaoSelecionada", atual);
+            if (atual != null) {
+                request.setAttribute("duplicadas", solicitacaoDAO.buscarDuplicadas(atual));
+            }
         } finally {
             solicitacaoDAO.close();
         }

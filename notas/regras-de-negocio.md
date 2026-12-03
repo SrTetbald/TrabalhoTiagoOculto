@@ -15,7 +15,7 @@
 6. **Vigência de mandato e 5 perfis com fila filtrada**:
    - `AtuacaoComissao.isVigenteHoje()` e `MembroComissao.getAtuacaoVigente()`.
    - `LoginComissaoServlet` consulta o membro no MySQL via `MembroComissaoDAO.buscarPorUsername()` e bloqueia o login se `getAtuacaoVigente()` for `null`.
-   - `SolicitacaoDAO.listarVisiveisPorAtuacao()` oculta `CRIADA` de todas as comissões, oculta `CANCELADA` das comissões comuns e filtra por `atuacao.podeVerTipoHoras()`.
+   - `SolicitacaoDAO.listarPorPerfil()` oculta `CRIADA` de todas as comissões, oculta `CANCELADA` das comissões comuns e filtra por `atuacao.podeVerTipoHoras()`.
 7. **Alerta de duplicidade cruzada**:
    - `SolicitacaoDAO.buscarDuplicadas()` consulta no MySQL outras solicitações do mesmo aluno em qualquer comissão com nome de documento igual ou parecido e exibe o alerta amarelo com pareceres anteriores em `comissao.jsp`.
 8. **Parecer Público vs. Observação Administrativa**:
